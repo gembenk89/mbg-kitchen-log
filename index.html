@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Yayasan Pusat Gizi Nasional</title>
+<link rel="icon" type="image/png" href="logo.png">
 
 <!-- Font dari Google Fonts: Poppins untuk judul, Inter untuk teks -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,9 +69,9 @@
   .brand{display:flex; align-items:center; gap:10px; cursor:pointer;}
   .brand-logo{
     width:38px; height:38px; border-radius:50%;
-    background:conic-gradient(var(--green) 0deg 130deg, var(--blue) 130deg 250deg, #F6C453 250deg 360deg);
-    border:3px solid var(--white); box-shadow:0 0 0 2px var(--border);
-    flex-shrink:0;
+    object-fit:cover; background:var(--white);
+    border:2px solid var(--white); box-shadow:0 0 0 2px var(--border);
+    flex-shrink:0; display:block;
   }
   .brand-text{font-family:'Poppins',sans-serif; font-weight:700; font-size:15px; line-height:1.2;}
   .brand-text span{display:block; font-family:'Inter',sans-serif; font-weight:400; font-size:11px; color:var(--muted);}
@@ -357,7 +358,7 @@
     return `
       <div class="login-wrap">
         <div class="card login-card">
-          <div class="brand-logo"></div>
+          <img src="logo.png" class="brand-logo" alt="Logo Yayasan Pusat Gizi Nasional">
           <h1>Yayasan Pusat Gizi Nasional</h1>
           <p>Sistem pencatatan kegiatan dapur MBG. Silakan masuk untuk melanjutkan.</p>
           <div id="loginMsg" class="msg error"></div>
@@ -408,7 +409,7 @@
       <div class="navbar">
         <div class="navbar-inner">
           <div class="brand" data-nav="home">
-            <div class="brand-logo"></div>
+            <img src="logo.png" class="brand-logo" alt="Logo Yayasan Pusat Gizi Nasional">
             <div class="brand-text">Yayasan Pusat Gizi Nasional<span>Pencatatan Kegiatan Dapur MBG</span></div>
           </div>
           <div class="nav-links">

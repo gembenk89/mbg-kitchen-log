@@ -170,6 +170,35 @@
   .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;}
 
   /* ============================================
+     5b. LAMPIRAN (upload file JPEG/PDF)
+     ============================================ */
+  .file-drop{
+    border:1.5px dashed var(--border); border-radius:10px; padding:12px;
+    background:#FCFEFF; font-size:12.5px;
+  }
+  .file-drop input[type="file"]{ border:none; padding:0; background:transparent; font-size:12.5px; }
+  .file-hint{ font-size:11px; color:var(--muted); margin-top:4px; }
+  .file-error{ font-size:11.5px; color:var(--danger-dark); margin-top:6px; display:none; }
+  .file-error.show{ display:block; }
+  .file-preview{
+    display:flex; align-items:center; gap:10px; margin-top:10px;
+    background:var(--green-light); border-radius:10px; padding:8px 10px;
+  }
+  .file-preview img{ width:40px; height:40px; object-fit:cover; border-radius:6px; border:1px solid var(--border); }
+  .file-preview .file-icon{
+    width:40px; height:40px; border-radius:6px; background:var(--white); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+  }
+  .file-preview .file-info{ font-size:12px; flex:1; min-width:0; }
+  .file-preview .file-info b{ display:block; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
+  .attachment-link{
+    display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600;
+    color:var(--blue-dark); text-decoration:none; background:var(--blue-light);
+    padding:4px 9px; border-radius:999px;
+  }
+  .attachment-link:hover{ background:#DCF0F9; }
+
+  /* ============================================
      6. TABEL
      ============================================ */
   .table-wrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px; margin-top:12px;}
@@ -327,6 +356,41 @@
     return d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
   }
   function uid(prefix){ return prefix + '-' + Date.now() + '-' + Math.floor(Math.random()*1000); }
+
+  // Batas & aturan lampiran
+  const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+  const ALLOWED_FILE_TYPES = ['image/jpeg', 'application/pdf'];
+
+  function formatFileSize(bytes){
+    if(bytes < 1024) return bytes + ' B';
+    if(bytes < 1024*1024) return (bytes/1024).toFixed(0) + ' KB';
+    return (bytes/(1024*1024)).toFixed(2) + ' MB';
+  }
+
+  // Menampilkan pratinjau lampiran (dipakai di dalam form saat mode edit)
+  function renderAttachmentPreview(lampiran, withRemoveBtn){
+    if(!lampiran) return '';
+    const isImage = lampiran.type === 'image/jpeg';
+    return `
+      <div class="file-preview">
+        ${isImage
+          ? `<img src="${lampiran.dataUrl}" alt="Pratinjau lampiran">`
+          : `<div class="file-icon">📄</div>`}
+        <div class="file-info">
+          <b>${esc(lampiran.name)}</b>
+          <span class="muted">${formatFileSize(lampiran.size)}</span>
+        </div>
+        ${withRemoveBtn ? `<button type="button" class="btn btn-outline btn-sm" id="removeAttachmentBtn">Hapus</button>` : ''}
+      </div>
+    `;
+  }
+
+  // Tautan lampiran singkat untuk ditampilkan di dalam tabel
+  function renderAttachmentCell(lampiran){
+    if(!lampiran) return '<span class="muted">-</span>';
+    const isImage = lampiran.type === 'image/jpeg';
+    return `<a class="attachment-link" href="${lampiran.dataUrl}" download="${esc(lampiran.name)}" target="_blank" rel="noopener">${isImage ? '🖼️' : '📄'} Lihat</a>`;
+  }
 
   function goTo(view, extra){
     state.view = view;
@@ -517,6 +581,15 @@
               <label for="actCatatan">Catatan</label>
               <textarea id="actCatatan" placeholder="Catatan tambahan (opsional)">${editing ? esc(editing.catatan) : ''}</textarea>
             </div>
+            <div class="full">
+              <label for="actFile">Lampiran (foto JPEG atau dokumen PDF)</label>
+              <div class="file-drop">
+                <input type="file" id="actFile" accept=".jpg,.jpeg,image/jpeg,.pdf,application/pdf">
+                <div class="file-hint">Format JPEG atau PDF saja, ukuran maksimal 2 MB.</div>
+                <div class="file-error" id="actFileError"></div>
+                <div id="actFilePreview">${editing && editing.lampiran ? renderAttachmentPreview(editing.lampiran, true) : ''}</div>
+              </div>
+            </div>
           </div>
           <div class="btn-row">
             <button type="submit" class="btn btn-primary">${editing ? 'Simpan Perubahan' : 'Tambah Kegiatan'}</button>
@@ -556,12 +629,13 @@
               <th>Jenis Kegiatan</th>
               <th>Penanggung Jawab</th>
               <th>Catatan</th>
+              <th>Lampiran</th>
               ${canManage ? '<th>Aksi</th>' : ''}
             </tr>
           </thead>
           <tbody>
             ${activities.length === 0 ? `
-              <tr class="empty-row"><td colspan="${canManage ? (showKitchenActions?5:6) : (showKitchenActions?4:5)}">Belum ada kegiatan tercatat.</td></tr>
+              <tr class="empty-row"><td colspan="${canManage ? (showKitchenActions?6:7) : (showKitchenActions?5:6)}">Belum ada kegiatan tercatat.</td></tr>
             ` : activities.map(a => `
               <tr>
                 <td>${formatTanggal(a.tanggal)}</td>
@@ -569,6 +643,7 @@
                 <td>${esc(a.jenisKegiatan)}</td>
                 <td>${esc(a.penanggungJawab)}</td>
                 <td>${esc(a.catatan) || '<span class="muted">-</span>'}</td>
+                <td>${renderAttachmentCell(a.lampiran)}</td>
                 ${canManage ? `
                 <td>
                   <div class="btn-row" style="margin-top:0;">
@@ -743,15 +818,95 @@
   function bindKitchenView(session){
     const form = document.getElementById('activityForm');
     if(form){
-      form.addEventListener('submit', e => {
+      // Ambil lampiran yang sudah ada saat mode edit (kalau ada), supaya tidak hilang
+      // ketika user tidak memilih file baru sama sekali.
+      let currentAttachment = null;
+      if(state.editActivityId){
+        const existing = loadActivities().find(a => a.id === state.editActivityId);
+        currentAttachment = existing && existing.lampiran ? existing.lampiran : null;
+      }
+
+      const fileInput = document.getElementById('actFile');
+      const fileError = document.getElementById('actFileError');
+      const filePreview = document.getElementById('actFilePreview');
+
+      function showFileError(msg){
+        fileError.textContent = msg;
+        fileError.className = 'file-error show';
+      }
+      function clearFileError(){
+        fileError.textContent = '';
+        fileError.className = 'file-error';
+      }
+
+      // Validasi langsung saat user memilih file
+      fileInput.addEventListener('change', () => {
+        clearFileError();
+        const file = fileInput.files[0];
+        if(!file) return;
+        if(!ALLOWED_FILE_TYPES.includes(file.type)){
+          showFileError('Jenis file tidak didukung. Hanya JPEG atau PDF yang diperbolehkan.');
+          fileInput.value = '';
+          return;
+        }
+        if(file.size > MAX_FILE_SIZE){
+          showFileError('Ukuran file terlalu besar (maksimal 2 MB).');
+          fileInput.value = '';
+          return;
+        }
+      });
+
+      // Tombol hapus lampiran yang sudah tersimpan (saat mode edit)
+      const removeBtn = document.getElementById('removeAttachmentBtn');
+      if(removeBtn){
+        removeBtn.addEventListener('click', () => {
+          currentAttachment = null;
+          filePreview.innerHTML = '';
+        });
+      }
+
+      form.addEventListener('submit', async e => {
         e.preventDefault();
+        clearFileError();
         const id = document.getElementById('actId').value;
+        const file = fileInput.files[0];
+
+        // Validasi ulang sebelum simpan (jaga-jaga)
+        if(file){
+          if(!ALLOWED_FILE_TYPES.includes(file.type)){
+            showFileError('Jenis file tidak didukung. Hanya JPEG atau PDF yang diperbolehkan.');
+            return;
+          }
+          if(file.size > MAX_FILE_SIZE){
+            showFileError('Ukuran file terlalu besar (maksimal 2 MB).');
+            return;
+          }
+        }
+
+        // Kalau ada file baru, baca dulu jadi base64 sebelum menyimpan
+        let lampiran = currentAttachment;
+        if(file){
+          try{
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(new Error('Gagal membaca file'));
+              reader.readAsDataURL(file);
+            });
+            lampiran = { name: file.name, type: file.type, size: file.size, dataUrl };
+          }catch(err){
+            showFileError('Gagal memproses file, silakan coba lagi.');
+            return;
+          }
+        }
+
         const payload = {
           kitchenId: state.kitchenId,
           tanggal: document.getElementById('actTanggal').value,
           jenisKegiatan: document.getElementById('actJenis').value,
           penanggungJawab: document.getElementById('actPenanggungJawab').value.trim(),
           catatan: document.getElementById('actCatatan').value.trim(),
+          lampiran,
         };
         let list = loadActivities();
         if(id){
@@ -852,6 +1007,7 @@
       row['Jenis Kegiatan'] = a.jenisKegiatan;
       row['Penanggung Jawab'] = a.penanggungJawab;
       row['Catatan'] = a.catatan || '-';
+      row['Lampiran'] = a.lampiran ? a.lampiran.name : '-';
       return row;
     });
   }
@@ -873,11 +1029,11 @@
     doc.text('Yayasan Pusat Gizi Nasional — dicetak ' + new Date().toLocaleDateString('id-ID'), 14, 22);
 
     const head = isKitchenScope
-      ? [['Tanggal','Jenis Kegiatan','Penanggung Jawab','Catatan']]
-      : [['Tanggal','Dapur','Jenis Kegiatan','Penanggung Jawab','Catatan']];
+      ? [['Tanggal','Jenis Kegiatan','Penanggung Jawab','Catatan','Lampiran']]
+      : [['Tanggal','Dapur','Jenis Kegiatan','Penanggung Jawab','Catatan','Lampiran']];
     const body = list.map(a => isKitchenScope
-      ? [formatTanggal(a.tanggal), a.jenisKegiatan, a.penanggungJawab, a.catatan || '-']
-      : [formatTanggal(a.tanggal), findKitchen(a.kitchenId)?.name || '-', a.jenisKegiatan, a.penanggungJawab, a.catatan || '-']
+      ? [formatTanggal(a.tanggal), a.jenisKegiatan, a.penanggungJawab, a.catatan || '-', a.lampiran ? a.lampiran.name : '-']
+      : [formatTanggal(a.tanggal), findKitchen(a.kitchenId)?.name || '-', a.jenisKegiatan, a.penanggungJawab, a.catatan || '-', a.lampiran ? a.lampiran.name : '-']
     );
 
     doc.autoTable({ head, body, startY: 28, styles:{ fontSize:8 }, headStyles:{ fillColor:[79,168,216] } });

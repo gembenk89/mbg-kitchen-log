@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yayasan Pusat Gizi Nasional</title>
+
+<!-- Font dari Google Fonts: Poppins untuk judul, Inter untuk teks -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Library untuk export Excel (SheetJS) dan PDF (jsPDF + autotable) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+  /* ============================================
+     1. DESAIN DASAR / TOKEN WARNA & TIPOGRAFI
+     ============================================ */
+  :root{
+    --blue-light:#EAF6FB;
+    --blue:#4FA8D8;
+    --blue-dark:#2E7DA6;
+    --green:#4CAF7D;
+    --green-dark:#3B9067;
+    --green-light:#E8F7EF;
+    --white:#FFFFFF;
+    --text:#1F2D3D;
+    --muted:#5B6B79;
+    --border:#DCEBF2;
+    --danger:#E0645B;
+    --danger-dark:#C44C43;
+    --radius:14px;
+    --shadow:0 4px 14px rgba(31,45,61,0.08);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter', sans-serif;
+    background:linear-gradient(180deg,var(--blue-light) 0%, #F6FBFD 260px, #F6FBFD 100%);
+    color:var(--text);
+    min-height:100vh;
+  }
+  h1,h2,h3,h4{font-family:'Poppins', sans-serif; margin:0 0 6px 0;}
+  a{color:inherit;}
+  button{font-family:inherit;}
+
+  /* Fokus keyboard terlihat jelas (aksesibilitas) */
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+    outline:3px solid var(--blue-dark); outline-offset:2px;
+  }
+
+  /* ============================================
+     2. NAVBAR
+     ============================================ */
+  .navbar{
+    position:sticky; top:0; z-index:20;
+    background:var(--white);
+    border-bottom:1px solid var(--border);
+    box-shadow:var(--shadow);
+  }
+  .navbar-inner{
+    max-width:1080px; margin:0 auto; padding:12px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:10px; cursor:pointer;}
+  .brand-logo{
+    width:38px; height:38px; border-radius:50%;
+    background:conic-gradient(var(--green) 0deg 130deg, var(--blue) 130deg 250deg, #F6C453 250deg 360deg);
+    border:3px solid var(--white); box-shadow:0 0 0 2px var(--border);
+    flex-shrink:0;
+  }
+  .brand-text{font-family:'Poppins',sans-serif; font-weight:700; font-size:15px; line-height:1.2;}
+  .brand-text span{display:block; font-family:'Inter',sans-serif; font-weight:400; font-size:11px; color:var(--muted);}
+
+  .nav-links{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
+  .nav-btn{
+    background:transparent; border:1px solid transparent; color:var(--text);
+    padding:8px 12px; border-radius:10px; font-size:13.5px; font-weight:500; cursor:pointer;
+    transition:background .15s ease;
+  }
+  .nav-btn:hover{background:var(--blue-light);}
+  .nav-btn.active{background:var(--green-light); color:var(--green-dark); font-weight:600;}
+
+  .user-chip{
+    display:flex; align-items:center; gap:10px; background:var(--blue-light);
+    padding:6px 6px 6px 12px; border-radius:999px; font-size:12.5px;
+  }
+  .role-badge{
+    background:var(--green); color:var(--white); padding:3px 9px; border-radius:999px;
+    font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.03em;
+  }
+  .logout-btn{
+    background:var(--white); border:1px solid var(--border); border-radius:999px;
+    padding:6px 12px; font-size:12px; cursor:pointer; color:var(--danger-dark); font-weight:600;
+  }
+  .logout-btn:hover{background:#FDECEA;}
+
+  /* ============================================
+     3. LAYOUT UMUM
+     ============================================ */
+  .page{max-width:1080px; margin:0 auto; padding:28px 20px 60px;}
+  .card{
+    background:var(--white); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:22px;
+  }
+  .grid{display:grid; gap:16px;}
+  .muted{color:var(--muted);}
+  .pill{
+    display:inline-block; background:var(--green-light); color:var(--green-dark);
+    font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px; margin-bottom:10px;
+  }
+
+  /* ============================================
+     4. HALAMAN UTAMA (HOME)
+     ============================================ */
+  .hero{
+    background:linear-gradient(135deg, var(--green) 0%, var(--blue) 100%);
+    border-radius:var(--radius); padding:34px 28px; color:var(--white); margin-bottom:24px;
+    display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;
+  }
+  .hero h1{font-size:26px;}
+  .hero p{margin:0; max-width:520px; font-size:14.5px; opacity:.95; line-height:1.55;}
+  .hero-stat{
+    background:rgba(255,255,255,.16); border-radius:12px; padding:14px 20px; text-align:center; min-width:120px;
+  }
+  .hero-stat b{display:block; font-size:26px; font-family:'Poppins',sans-serif;}
+  .hero-stat span{font-size:11.5px; opacity:.9;}
+
+  .kitchen-grid{grid-template-columns:repeat(auto-fill, minmax(230px,1fr));}
+  .kitchen-card{
+    background:var(--white); border:1px solid var(--border); border-radius:var(--radius);
+    padding:18px; cursor:pointer; transition:transform .12s ease, box-shadow .12s ease;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .kitchen-card:hover{transform:translateY(-3px); box-shadow:var(--shadow);}
+  .kitchen-icon{
+    width:36px; height:36px; border-radius:10px; background:var(--green-light);
+    display:flex; align-items:center; justify-content:center; font-size:18px;
+  }
+  .kitchen-card h3{font-size:15px;}
+  .kitchen-card .count{font-size:12px; color:var(--muted);}
+
+  /* ============================================
+     5. FORM
+     ============================================ */
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .form-grid .full{grid-column:1/-1;}
+  label{display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin-bottom:5px;}
+  input, select, textarea{
+    width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:9px;
+    font-size:13.5px; font-family:inherit; background:#FCFEFF; color:var(--text);
+  }
+  textarea{resize:vertical; min-height:60px;}
+  input:focus, select:focus, textarea:focus{border-color:var(--blue);}
+
+  .btn{
+    border:none; border-radius:10px; padding:10px 16px; font-size:13.5px; font-weight:600;
+    cursor:pointer; transition:opacity .15s ease; display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn:hover{opacity:.88;}
+  .btn-primary{background:var(--green); color:var(--white);}
+  .btn-secondary{background:var(--blue-light); color:var(--blue-dark);}
+  .btn-outline{background:var(--white); border:1px solid var(--border); color:var(--text);}
+  .btn-danger{background:#FDECEA; color:var(--danger-dark);}
+  .btn-sm{padding:6px 11px; font-size:12px; border-radius:8px;}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;}
+
+  /* ============================================
+     6. TABEL
+     ============================================ */
+  .table-wrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px; margin-top:12px;}
+  table{width:100%; border-collapse:collapse; min-width:640px; font-size:13px;}
+  thead th{
+    background:var(--blue-light); color:var(--blue-dark); text-align:left;
+    padding:10px 12px; font-size:11.5px; text-transform:uppercase; letter-spacing:.03em;
+    white-space:nowrap; position:sticky; top:0;
+  }
+  tbody td{padding:10px 12px; border-top:1px solid var(--border); vertical-align:top;}
+  tbody tr:hover{background:#FAFDFE;}
+  .empty-row td{text-align:center; color:var(--muted); padding:26px; font-style:italic;}
+  .tag{
+    display:inline-block; background:var(--green-light); color:var(--green-dark);
+    font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px;
+  }
+
+  /* ============================================
+     7. LOGIN
+     ============================================ */
+  .login-wrap{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+    background:radial-gradient(circle at 20% 20%, var(--blue-light), #F6FBFD 60%);
+  }
+  .login-card{width:100%; max-width:380px; text-align:center;}
+  .login-card .brand-logo{width:56px; height:56px; margin:0 auto 14px;}
+  .login-card h1{font-size:19px;}
+  .login-card p{color:var(--muted); font-size:13px; margin-bottom:20px;}
+  .login-card form{text-align:left; display:flex; flex-direction:column; gap:14px;}
+  .demo-box{
+    margin-top:18px; background:var(--blue-light); border-radius:10px; padding:12px 14px;
+    font-size:11.5px; color:var(--blue-dark); text-align:left; line-height:1.7;
+  }
+  .msg{
+    font-size:12.5px; padding:9px 12px; border-radius:9px; margin-top:2px; display:none;
+  }
+  .msg.show{display:block;}
+  .msg.error{background:#FDECEA; color:var(--danger-dark);}
+  .msg.success{background:var(--green-light); color:var(--green-dark);}
+
+  /* ============================================
+     8. FILTER BAR & UTIL
+     ============================================ */
+  .filter-bar{display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;}
+  .filter-bar .field{min-width:170px;}
+  .section-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px;}
+  .breadcrumb{font-size:12.5px; color:var(--muted); margin-bottom:10px; cursor:pointer;}
+  .breadcrumb:hover{color:var(--blue-dark);}
+
+  /* Responsif */
+  @media (max-width:640px){
+    .form-grid{grid-template-columns:1fr;}
+    .hero{flex-direction:column; align-items:flex-start;}
+    .nav-links{width:100%; justify-content:flex-start;}
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+/* =====================================================================
+   YAYASAN PUSAT GIZI NASIONAL — WEBSITE PENCATATAN KEGIATAN DAPUR MBG
+   ---------------------------------------------------------------------
+   Catatan untuk pemula:
+   - Ini adalah aplikasi 1 halaman (SPA) tanpa framework, murni HTML+CSS+JS.
+   - "Database" disimpan di localStorage browser (data akan tersimpan
+     walau browser ditutup, selama tidak di-clear). Untuk skala produksi
+     nyata, ganti fungsi loadX()/saveX() di bawah agar memanggil API
+     ke server + database sungguhan (mis. SQLite/Firebase/PostgreSQL).
+   - Kode dibagi menjadi bagian2 dengan komentar supaya mudah diikuti:
+     1) DATA & PENYIMPANAN
+     2) STATE APLIKASI
+     3) HELPER (fungsi bantu umum)
+     4) RENDER TAMPILAN (per halaman)
+     5) EVENT HANDLER (aksi tombol/form)
+     6) EXPORT (CSV/Excel/PDF)
+     7) INISIALISASI
+   ===================================================================== */
+
+  /* ---------------------------------------------------------------
+     1) DATA & PENYIMPANAN (localStorage sebagai database sederhana)
+     --------------------------------------------------------------- */
+
+  // Daftar 5 dapur MBG (data tetap / master data)
+  const KITCHENS = [
+    { id: 'medan-marelan',   name: 'SPPG Medan Marelan Terjun 5' },
+    { id: 'batam-belian-30', name: 'SPPG Batam Kota, Belian #30' },
+    { id: 'batam-belian-31', name: 'SPPG Batam Kota, Belian #31' },
+    { id: 'batam-sagulung-12', name: 'SPPG Batam Kota, Sagulung #12' },
+    { id: 'tanjung-gusta-12', name: 'SPPG Tanjung Gusta #12' },
+  ];
+
+  function findKitchen(id){ return KITCHENS.find(k => k.id === id); }
+
+  // Data user default (dipakai hanya saat pertama kali dibuka / localStorage kosong)
+  function defaultUsers(){
+    return [
+      { id:'u-admin',  username:'admin',   password:'admin123',  role:'admin',  kitchenId:null, nama:'Administrator Yayasan' },
+      { id:'u-viewer', username:'viewer',  password:'viewer123', role:'viewer', kitchenId:null, nama:'Pengunjung / Donatur' },
+      { id:'u-ang-1', username:'anggota_marelan', password:'anggota123', role:'anggota', kitchenId:'medan-marelan',     nama:'Anggota SPPG Marelan' },
+      { id:'u-ang-2', username:'anggota_belian30', password:'anggota123', role:'anggota', kitchenId:'batam-belian-30',  nama:'Anggota SPPG Belian #30' },
+      { id:'u-ang-3', username:'anggota_belian31', password:'anggota123', role:'anggota', kitchenId:'batam-belian-31',  nama:'Anggota SPPG Belian #31' },
+      { id:'u-ang-4', username:'anggota_sagulung12', password:'anggota123', role:'anggota', kitchenId:'batam-sagulung-12', nama:'Anggota SPPG Sagulung #12' },
+      { id:'u-ang-5', username:'anggota_tgusta12', password:'anggota123', role:'anggota', kitchenId:'tanjung-gusta-12', nama:'Anggota SPPG Tanjung Gusta #12' },
+    ];
+  }
+
+  function loadUsers(){
+    let data = localStorage.getItem('ygpn_users');
+    if(!data){ const d = defaultUsers(); localStorage.setItem('ygpn_users', JSON.stringify(d)); return d; }
+    return JSON.parse(data);
+  }
+  function saveUsers(users){ localStorage.setItem('ygpn_users', JSON.stringify(users)); }
+
+  function loadActivities(){
+    let data = localStorage.getItem('ygpn_activities');
+    return data ? JSON.parse(data) : [];
+  }
+  function saveActivities(list){ localStorage.setItem('ygpn_activities', JSON.stringify(list)); }
+
+  // Sesi login disimpan di sessionStorage (hilang otomatis saat tab ditutup)
+  function getSession(){
+    let data = sessionStorage.getItem('ygpn_session');
+    return data ? JSON.parse(data) : null;
+  }
+  function setSession(user){ sessionStorage.setItem('ygpn_session', JSON.stringify(user)); }
+  function clearSession(){ sessionStorage.removeItem('ygpn_session'); }
+
+
+  /* ---------------------------------------------------------------
+     2) STATE APLIKASI (menyimpan "halaman mana yang sedang aktif")
+     --------------------------------------------------------------- */
+  let state = {
+    view: 'home',        // 'home' | 'kitchen' | 'laporan' | 'users'
+    kitchenId: null,      // dipakai saat view === 'kitchen'
+    editActivityId: null, // dipakai saat admin sedang mengedit kegiatan
+    filterDate: '',
+    filterKitchen: '',
+  };
+
+
+  /* ---------------------------------------------------------------
+     3) HELPER (fungsi bantu umum)
+     --------------------------------------------------------------- */
+  function esc(str){
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+  }
+  function formatTanggal(iso){
+    if(!iso) return '-';
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
+  }
+  function uid(prefix){ return prefix + '-' + Date.now() + '-' + Math.floor(Math.random()*1000); }
+
+  function goTo(view, extra){
+    state.view = view;
+    state.editActivityId = null;
+    if(extra) Object.assign(state, extra);
+    render();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+
+
+  /* ---------------------------------------------------------------
+     4) RENDER TAMPILAN
+     --------------------------------------------------------------- */
+  const app = document.getElementById('app');
+
+  function render(){
+    const session = getSession();
+    if(!session){
+      app.innerHTML = viewLogin();
+      bindLogin();
+      return;
+    }
+    app.innerHTML = viewShell(session);
+    bindShell(session);
+  }
+
+  // ---- Halaman Login ----
+  function viewLogin(){
+    return `
+      <div class="login-wrap">
+        <div class="card login-card">
+          <div class="brand-logo"></div>
+          <h1>Yayasan Pusat Gizi Nasional</h1>
+          <p>Sistem pencatatan kegiatan dapur MBG. Silakan masuk untuk melanjutkan.</p>
+          <div id="loginMsg" class="msg error"></div>
+          <form id="loginForm">
+            <div>
+              <label for="loginUsername">Nama pengguna</label>
+              <input id="loginUsername" type="text" placeholder="contoh: admin" autocomplete="username" required>
+            </div>
+            <div>
+              <label for="loginPassword">Kata sandi</label>
+              <input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="justify-content:center;">Masuk</button>
+          </form>
+          <div class="demo-box">
+            <b>Akun demo:</b><br>
+            Admin — admin / admin123<br>
+            Anggota dapur — anggota_marelan / anggota123<br>
+            Viewer — viewer / viewer123
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindLogin(){
+    document.getElementById('loginForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const users = loadUsers();
+      const found = users.find(u => u.username === username && u.password === password);
+      const msg = document.getElementById('loginMsg');
+      if(!found){
+        msg.textContent = 'Nama pengguna atau kata sandi salah. Silakan coba lagi.';
+        msg.className = 'msg error show';
+        return;
+      }
+      setSession(found);
+      state = { view:'home', kitchenId:null, editActivityId:null, filterDate:'', filterKitchen:'' };
+      render();
+    });
+  }
+
+  // ---- Kerangka halaman setelah login (navbar + konten) ----
+  function viewShell(session){
+    return `
+      <div class="navbar">
+        <div class="navbar-inner">
+          <div class="brand" data-nav="home">
+            <div class="brand-logo"></div>
+            <div class="brand-text">Yayasan Pusat Gizi Nasional<span>Pencatatan Kegiatan Dapur MBG</span></div>
+          </div>
+          <div class="nav-links">
+            <button class="nav-btn ${state.view==='home'?'active':''}" data-nav="home">Beranda</button>
+            ${session.role !== 'anggota' ? `<button class="nav-btn ${state.view==='laporan'?'active':''}" data-nav="laporan">Laporan Umum</button>` : ''}
+            ${session.role === 'admin' ? `<button class="nav-btn ${state.view==='users'?'active':''}" data-nav="users">Kelola Pengguna</button>` : ''}
+          </div>
+          <div class="user-chip">
+            <span>${esc(session.nama)}</span>
+            <span class="role-badge">${esc(session.role)}</span>
+            <button class="logout-btn" id="logoutBtn">Keluar</button>
+          </div>
+        </div>
+      </div>
+      <div class="page">${contentView(session)}</div>
+    `;
+  }
+
+  function contentView(session){
+    if(state.view === 'kitchen' && state.kitchenId) return viewKitchen(session, state.kitchenId);
+    if(state.view === 'laporan' && session.role !== 'anggota') return viewLaporan(session);
+    if(state.view === 'users' && session.role === 'admin') return viewUsers(session);
+    return viewHome(session);
+  }
+
+  // ---- Halaman Utama ----
+  function viewHome(session){
+    const activities = loadActivities();
+    return `
+      <div class="hero">
+        <div>
+          <h1>Yayasan Pusat Gizi Nasional</h1>
+          <p>Yayasan Pusat Gizi Nasional mendukung program Makan Bergizi Gratis (MBG) dengan
+             mengelola dan memantau operasional dapur Satuan Pelayanan Pemenuhan Gizi (SPPG)
+             di berbagai wilayah, guna memastikan anak-anak dan masyarakat menerima makanan
+             bergizi secara konsisten, tercatat, dan transparan.</p>
+        </div>
+        <div class="hero-stat">
+          <b>${activities.length}</b>
+          <span>Total kegiatan tercatat</span>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2 style="font-size:17px;">5 Dapur MBG</h2>
+      </div>
+      <p class="muted" style="margin-top:0; font-size:13px;">Pilih salah satu dapur untuk mencatat atau melihat kegiatan harian.</p>
+      <div class="grid kitchen-grid">
+        ${KITCHENS.map(k => {
+          const total = activities.filter(a => a.kitchenId === k.id).length;
+          return `
+            <div class="kitchen-card" data-open-kitchen="${k.id}">
+              <div class="kitchen-icon">🍲</div>
+              <h3>${esc(k.name)}</h3>
+              <div class="count">${total} kegiatan tercatat</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // ---- Halaman per Dapur ----
+  function viewKitchen(session, kitchenId){
+    const kitchen = findKitchen(kitchenId);
+    if(!kitchen) return `<p>Dapur tidak ditemukan.</p>`;
+
+    const canInput = session.role === 'admin' || (session.role === 'anggota' && session.kitchenId === kitchenId);
+    const activities = loadActivities()
+      .filter(a => a.kitchenId === kitchenId)
+      .sort((a,b) => b.tanggal.localeCompare(a.tanggal));
+
+    const editing = state.editActivityId ? activities.find(a => a.id === state.editActivityId) : null;
+
+    return `
+      <div class="breadcrumb" data-nav="home">&larr; Kembali ke Beranda</div>
+      <div class="section-head">
+        <h2 style="font-size:19px;">${esc(kitchen.name)}</h2>
+      </div>
+      <span class="pill">${activities.length} kegiatan tercatat</span>
+
+      ${canInput ? `
+      <div class="card" style="margin-bottom:20px;">
+        <h3 style="font-size:15px;">${editing ? 'Ubah Kegiatan' : 'Catat Kegiatan Harian'}</h3>
+        <form id="activityForm">
+          <input type="hidden" id="actId" value="${editing ? editing.id : ''}">
+          <div class="form-grid">
+            <div>
+              <label for="actTanggal">Tanggal</label>
+              <input type="date" id="actTanggal" value="${editing ? editing.tanggal : ''}" required>
+            </div>
+            <div>
+              <label for="actJenis">Jenis kegiatan</label>
+              <select id="actJenis" required>
+                <option value="">Pilih jenis kegiatan</option>
+                ${['Belanja bahan baku','Persiapan & memasak','Distribusi makanan','Pengemasan','Kebersihan & sanitasi','Pemeriksaan kualitas gizi','Lainnya']
+                  .map(j => `<option value="${j}" ${editing && editing.jenisKegiatan===j ? 'selected':''}>${j}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="actPenanggungJawab">Penanggung jawab</label>
+              <input type="text" id="actPenanggungJawab" placeholder="Nama penanggung jawab" value="${editing ? esc(editing.penanggungJawab) : ''}" required>
+            </div>
+            <div class="full">
+              <label for="actCatatan">Catatan</label>
+              <textarea id="actCatatan" placeholder="Catatan tambahan (opsional)">${editing ? esc(editing.catatan) : ''}</textarea>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">${editing ? 'Simpan Perubahan' : 'Tambah Kegiatan'}</button>
+            ${editing ? `<button type="button" class="btn btn-outline" id="cancelEditBtn">Batal</button>` : ''}
+          </div>
+        </form>
+      </div>
+      ` : `
+      <div class="card" style="margin-bottom:20px; background:var(--blue-light); border:none;">
+        <p style="margin:0; font-size:13px; color:var(--blue-dark);">
+          Anda masuk sebagai <b>${esc(session.role)}</b> sehingga hanya dapat melihat tabel kegiatan dapur ini, tidak dapat menambah data.
+        </p>
+      </div>
+      `}
+
+      <div class="section-head">
+        <h3 style="font-size:15px;">Tabel Laporan Kegiatan</h3>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn btn-secondary btn-sm" data-export="excel" data-scope="kitchen">⬇ Excel</button>
+          <button class="btn btn-secondary btn-sm" data-export="pdf" data-scope="kitchen">⬇ PDF</button>
+        </div>
+      </div>
+      ${renderActivityTable(activities, session, true)}
+    `;
+  }
+
+  // ---- Tabel kegiatan (dipakai di halaman dapur & laporan umum) ----
+  function renderActivityTable(activities, session, showKitchenActions){
+    const canManage = session.role === 'admin';
+    return `
+      <div class="table-wrap">
+        <table id="activityTable">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              ${!showKitchenActions ? '<th>Dapur</th>' : ''}
+              <th>Jenis Kegiatan</th>
+              <th>Penanggung Jawab</th>
+              <th>Catatan</th>
+              ${canManage ? '<th>Aksi</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${activities.length === 0 ? `
+              <tr class="empty-row"><td colspan="${canManage ? (showKitchenActions?5:6) : (showKitchenActions?4:5)}">Belum ada kegiatan tercatat.</td></tr>
+            ` : activities.map(a => `
+              <tr>
+                <td>${formatTanggal(a.tanggal)}</td>
+                ${!showKitchenActions ? `<td><span class="tag">${esc(findKitchen(a.kitchenId)?.name || '-')}</span></td>` : ''}
+                <td>${esc(a.jenisKegiatan)}</td>
+                <td>${esc(a.penanggungJawab)}</td>
+                <td>${esc(a.catatan) || '<span class="muted">-</span>'}</td>
+                ${canManage ? `
+                <td>
+                  <div class="btn-row" style="margin-top:0;">
+                    <button class="btn btn-outline btn-sm" data-edit="${a.id}" data-kitchen="${a.kitchenId}">Ubah</button>
+                    <button class="btn btn-danger btn-sm" data-delete="${a.id}">Hapus</button>
+                  </div>
+                </td>` : ''}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // ---- Halaman Laporan Umum ----
+  function viewLaporan(session){
+    let activities = loadActivities().sort((a,b) => b.tanggal.localeCompare(a.tanggal));
+
+    if(state.filterDate) activities = activities.filter(a => a.tanggal === state.filterDate);
+    if(state.filterKitchen) activities = activities.filter(a => a.kitchenId === state.filterKitchen);
+
+    return `
+      <div class="section-head">
+        <h2 style="font-size:19px;">Laporan Umum — Semua Dapur MBG</h2>
+      </div>
+      <p class="muted" style="margin-top:0; font-size:13px;">Rekap kegiatan dari seluruh 5 dapur MBG. Gunakan filter di bawah untuk mempersempit hasil.</p>
+
+      <div class="card">
+        <div class="filter-bar">
+          <div class="field">
+            <label for="filterDate">Filter tanggal</label>
+            <input type="date" id="filterDate" value="${state.filterDate}">
+          </div>
+          <div class="field">
+            <label for="filterKitchen">Filter dapur</label>
+            <select id="filterKitchen">
+              <option value="">Semua dapur</option>
+              ${KITCHENS.map(k => `<option value="${k.id}" ${state.filterKitchen===k.id?'selected':''}>${esc(k.name)}</option>`).join('')}
+            </select>
+          </div>
+          <button class="btn btn-outline btn-sm" id="resetFilterBtn">Reset filter</button>
+          <div style="flex:1;"></div>
+          <button class="btn btn-secondary btn-sm" data-export="excel" data-scope="laporan">⬇ Excel</button>
+          <button class="btn btn-secondary btn-sm" data-export="pdf" data-scope="laporan">⬇ PDF</button>
+        </div>
+        <span class="pill">${activities.length} kegiatan ditemukan</span>
+        ${renderActivityTable(activities, session, false)}
+      </div>
+    `;
+  }
+
+  // ---- Halaman Kelola Pengguna (admin) ----
+  function viewUsers(session){
+    const users = loadUsers();
+    return `
+      <div class="section-head">
+        <h2 style="font-size:19px;">Kelola Pengguna</h2>
+      </div>
+      <p class="muted" style="margin-top:0; font-size:13px;">Tambah, ubah peran, atau hapus akun pengguna sistem.</p>
+
+      <div class="card" style="margin-bottom:20px;">
+        <h3 style="font-size:15px;">Tambah Pengguna Baru</h3>
+        <form id="userForm">
+          <div class="form-grid">
+            <div>
+              <label for="newNama">Nama lengkap</label>
+              <input type="text" id="newNama" placeholder="Nama pengguna" required>
+            </div>
+            <div>
+              <label for="newUsername">Nama pengguna (username)</label>
+              <input type="text" id="newUsername" placeholder="username unik" required>
+            </div>
+            <div>
+              <label for="newPassword">Kata sandi</label>
+              <input type="text" id="newPassword" placeholder="kata sandi" required>
+            </div>
+            <div>
+              <label for="newRole">Peran</label>
+              <select id="newRole" required>
+                <option value="admin">Admin</option>
+                <option value="anggota" selected>Anggota dapur</option>
+                <option value="viewer">Viewer</option>
+              </select>
+            </div>
+            <div id="newKitchenWrap">
+              <label for="newKitchen">Dapur (khusus anggota)</label>
+              <select id="newKitchen">
+                ${KITCHENS.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Tambah Pengguna</button>
+          </div>
+        </form>
+      </div>
+
+      <h3 style="font-size:15px;">Daftar Pengguna (${users.length})</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Nama</th><th>Username</th><th>Peran</th><th>Dapur</th><th>Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${users.map(u => `
+              <tr>
+                <td>${esc(u.nama)}</td>
+                <td>${esc(u.username)}</td>
+                <td><span class="tag">${esc(u.role)}</span></td>
+                <td>${u.kitchenId ? esc(findKitchen(u.kitchenId)?.name || '-') : '<span class="muted">-</span>'}</td>
+                <td>
+                  ${u.username === session.username
+                    ? '<span class="muted" style="font-size:12px;">Akun Anda</span>'
+                    : `<button class="btn btn-danger btn-sm" data-delete-user="${u.id}">Hapus</button>`}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+
+  /* ---------------------------------------------------------------
+     5) EVENT HANDLER (mengikat aksi ke elemen setelah render)
+     --------------------------------------------------------------- */
+  function bindShell(session){
+    // Navigasi navbar
+    document.querySelectorAll('[data-nav]').forEach(elm => {
+      elm.addEventListener('click', () => goTo(elm.getAttribute('data-nav')));
+    });
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      clearSession();
+      render();
+    });
+
+    // Kartu dapur di beranda
+    document.querySelectorAll('[data-open-kitchen]').forEach(elm => {
+      elm.addEventListener('click', () => goTo('kitchen', { kitchenId: elm.getAttribute('data-open-kitchen') }));
+    });
+
+    if(state.view === 'kitchen') bindKitchenView(session);
+    if(state.view === 'laporan') bindLaporanView(session);
+    if(state.view === 'users') bindUsersView(session);
+
+    // Tombol export (tersedia di halaman dapur & laporan umum)
+    document.querySelectorAll('[data-export]').forEach(elm => {
+      elm.addEventListener('click', () => {
+        const type = elm.getAttribute('data-export');
+        const scope = elm.getAttribute('data-scope');
+        let list, title, filename;
+        if(scope === 'kitchen'){
+          const kitchen = findKitchen(state.kitchenId);
+          list = loadActivities().filter(a => a.kitchenId === state.kitchenId).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+          title = 'Laporan Kegiatan — ' + kitchen.name;
+          filename = 'laporan-' + kitchen.id;
+        } else {
+          list = loadActivities().sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+          if(state.filterDate) list = list.filter(a => a.tanggal === state.filterDate);
+          if(state.filterKitchen) list = list.filter(a => a.kitchenId === state.filterKitchen);
+          title = 'Laporan Umum — Semua Dapur MBG';
+          filename = 'laporan-umum';
+        }
+        if(type === 'excel') exportExcel(list, filename, scope === 'kitchen');
+        if(type === 'pdf') exportPDF(list, title, filename, scope === 'kitchen');
+      });
+    });
+  }
+
+  function bindKitchenView(session){
+    const form = document.getElementById('activityForm');
+    if(form){
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('actId').value;
+        const payload = {
+          kitchenId: state.kitchenId,
+          tanggal: document.getElementById('actTanggal').value,
+          jenisKegiatan: document.getElementById('actJenis').value,
+          penanggungJawab: document.getElementById('actPenanggungJawab').value.trim(),
+          catatan: document.getElementById('actCatatan').value.trim(),
+        };
+        let list = loadActivities();
+        if(id){
+          list = list.map(a => a.id === id ? { ...a, ...payload } : a);
+        } else {
+          list.push({ id: uid('act'), createdBy: session.username, ...payload });
+        }
+        saveActivities(list);
+        state.editActivityId = null;
+        render();
+      });
+    }
+    const cancelBtn = document.getElementById('cancelEditBtn');
+    if(cancelBtn) cancelBtn.addEventListener('click', () => { state.editActivityId = null; render(); });
+
+    document.querySelectorAll('[data-edit]').forEach(elm => {
+      elm.addEventListener('click', () => {
+        state.editActivityId = elm.getAttribute('data-edit');
+        render();
+        window.scrollTo({ top:0, behavior:'smooth' });
+      });
+    });
+    document.querySelectorAll('[data-delete]').forEach(elm => {
+      elm.addEventListener('click', () => {
+        if(!confirm('Hapus kegiatan ini?')) return;
+        const list = loadActivities().filter(a => a.id !== elm.getAttribute('data-delete'));
+        saveActivities(list);
+        render();
+      });
+    });
+  }
+
+  function bindLaporanView(session){
+    document.getElementById('filterDate').addEventListener('change', e => { state.filterDate = e.target.value; render(); });
+    document.getElementById('filterKitchen').addEventListener('change', e => { state.filterKitchen = e.target.value; render(); });
+    document.getElementById('resetFilterBtn').addEventListener('click', () => { state.filterDate=''; state.filterKitchen=''; render(); });
+
+    document.querySelectorAll('[data-edit]').forEach(elm => {
+      elm.addEventListener('click', () => {
+        goTo('kitchen', { kitchenId: elm.getAttribute('data-kitchen'), editActivityId: elm.getAttribute('data-edit') });
+      });
+    });
+    document.querySelectorAll('[data-delete]').forEach(elm => {
+      elm.addEventListener('click', () => {
+        if(!confirm('Hapus kegiatan ini?')) return;
+        const list = loadActivities().filter(a => a.id !== elm.getAttribute('data-delete'));
+        saveActivities(list);
+        render();
+      });
+    });
+  }
+
+  function bindUsersView(session){
+    const roleSelect = document.getElementById('newRole');
+    const kitchenWrap = document.getElementById('newKitchenWrap');
+    function toggleKitchenWrap(){ kitchenWrap.style.display = roleSelect.value === 'anggota' ? 'block' : 'none'; }
+    toggleKitchenWrap();
+    roleSelect.addEventListener('change', toggleKitchenWrap);
+
+    document.getElementById('userForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const users = loadUsers();
+      const username = document.getElementById('newUsername').value.trim();
+      if(users.some(u => u.username === username)){
+        alert('Nama pengguna sudah digunakan, silakan pilih yang lain.');
+        return;
+      }
+      users.push({
+        id: uid('u'),
+        nama: document.getElementById('newNama').value.trim(),
+        username,
+        password: document.getElementById('newPassword').value,
+        role: roleSelect.value,
+        kitchenId: roleSelect.value === 'anggota' ? document.getElementById('newKitchen').value : null,
+      });
+      saveUsers(users);
+      render();
+    });
+
+    document.querySelectorAll('[data-delete-user]').forEach(elm => {
+      elm.addEventListener('click', () => {
+        if(!confirm('Hapus pengguna ini?')) return;
+        const users = loadUsers().filter(u => u.id !== elm.getAttribute('data-delete-user'));
+        saveUsers(users);
+        render();
+      });
+    });
+  }
+
+
+  /* ---------------------------------------------------------------
+     6) EXPORT (CSV/Excel via SheetJS, PDF via jsPDF + autotable)
+     --------------------------------------------------------------- */
+  function toExportRows(list, includeKitchenColumn){
+    return list.map(a => {
+      const row = { Tanggal: formatTanggal(a.tanggal) };
+      if(includeKitchenColumn === false) row['Dapur'] = findKitchen(a.kitchenId)?.name || '-';
+      row['Jenis Kegiatan'] = a.jenisKegiatan;
+      row['Penanggung Jawab'] = a.penanggungJawab;
+      row['Catatan'] = a.catatan || '-';
+      return row;
+    });
+  }
+
+  function exportExcel(list, filename, isKitchenScope){
+    const rows = toExportRows(list, isKitchenScope);
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Laporan');
+    XLSX.writeFile(wb, filename + '.xlsx');
+  }
+
+  function exportPDF(list, title, filename, isKitchenScope){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(13);
+    doc.text(title, 14, 16);
+    doc.setFontSize(9);
+    doc.text('Yayasan Pusat Gizi Nasional — dicetak ' + new Date().toLocaleDateString('id-ID'), 14, 22);
+
+    const head = isKitchenScope
+      ? [['Tanggal','Jenis Kegiatan','Penanggung Jawab','Catatan']]
+      : [['Tanggal','Dapur','Jenis Kegiatan','Penanggung Jawab','Catatan']];
+    const body = list.map(a => isKitchenScope
+      ? [formatTanggal(a.tanggal), a.jenisKegiatan, a.penanggungJawab, a.catatan || '-']
+      : [formatTanggal(a.tanggal), findKitchen(a.kitchenId)?.name || '-', a.jenisKegiatan, a.penanggungJawab, a.catatan || '-']
+    );
+
+    doc.autoTable({ head, body, startY: 28, styles:{ fontSize:8 }, headStyles:{ fillColor:[79,168,216] } });
+    doc.save(filename + '.pdf');
+  }
+
+
+  /* ---------------------------------------------------------------
+     7) INISIALISASI
+     --------------------------------------------------------------- */
+  loadUsers();       // pastikan user default tersedia
+  loadActivities();  // pastikan key kegiatan tersedia
+  render();
+</script>
+</body>
+</html>
